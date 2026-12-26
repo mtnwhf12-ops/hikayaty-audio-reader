@@ -322,6 +322,8 @@ public class PlayerActivity extends Activity implements PlaybackService.Listener
           } });
           return;
         }
+        android.util.Log.i("hikayaty", "speak section=" + (section + 1) + " voice=" + voice
+            + " file=" + f.getName() + " bytes=" + f.length());
         ui.post(new Runnable() { public void run() {
           preparing = false;
           meta.setText("الجزء " + (section + 1) + " من " + book.sections.size());
