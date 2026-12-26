@@ -215,7 +215,11 @@ public class PlayerActivity extends Activity implements PlaybackService.Listener
   }
 
   private void nextPic(boolean byHand) {
-    if (pics.size() < 2) return;
+    if (pics.size() < 2) {
+      // a control that does nothing reads as a broken app: say why instead
+      if (byHand) android.widget.Toast.makeText(this, "مفيش صورة تانية للجزء ده", android.widget.Toast.LENGTH_SHORT).show();
+      return;
+    }
     picIndex = (picIndex + 1) % pics.size();
     lastPicAt = System.currentTimeMillis();
     showPic();
@@ -242,8 +246,7 @@ public class PlayerActivity extends Activity implements PlaybackService.Listener
     getPreferences(MODE_PRIVATE).edit().putInt("lastBook", bookIndex).putInt("lastSection", section).apply();
     Catalogue.Section s = book.sections.get(section);
     meta.setText("الجزء " + (section + 1) + " من " + book.sections.size());
-    credit.setText(s.imageCredit);
-    credit.setText("الغلاف: ويكيميديا كومنز");
+    credit.setText("الصور: ويكيميديا كومنز");
   }
 
   /** The picture is fetched before the voice, so a section never opens blank. */
@@ -298,7 +301,7 @@ public class PlayerActivity extends Activity implements PlaybackService.Listener
       public void run() {
         if (preparing) {
           preparing = false;
-          meta.setText("مش قادر أجيب الصوت دلوقتي — دوس شغّل تاني");
+          meta.setText(Http.online(PlayerActivity.this) ? "مش قادر أجيب الصوت دلوقتي — دوس شغّل تاني" : "مفيش نت — وصّل النت وجرّب تاني");
           play.setAlpha(1f);
           setPlayIcon(false);
         }
@@ -316,7 +319,7 @@ public class PlayerActivity extends Activity implements PlaybackService.Listener
         if (f == null) {
           ui.post(new Runnable() { public void run() {
             preparing = false;
-            meta.setText("مش قادر أجيب الصوت دلوقتي — دوس شغّل تاني");
+            meta.setText(Http.online(PlayerActivity.this) ? "مش قادر أجيب الصوت دلوقتي — دوس شغّل تاني" : "مفيش نت — وصّل النت وجرّب تاني");
             play.setAlpha(1f);
             setPlayIcon(false);
           } });
