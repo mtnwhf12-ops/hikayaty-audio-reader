@@ -60,6 +60,22 @@ public class MainActivity extends Activity {
       row.setOnClickListener(new View.OnClickListener() {
         public void onClick(View v) { open(book, 0); }
       });
+      if (book.id != null && book.id.startsWith("imp")) {
+        row.setOnLongClickListener(new View.OnLongClickListener() {
+          public boolean onLongClick(View v) {
+            new android.app.AlertDialog.Builder(MainActivity.this)
+                .setMessage("تحذف «" + book.title + "» من المكتبة؟")
+                .setNegativeButton("لا", null)
+                .setPositiveButton("احذف", new android.content.DialogInterface.OnClickListener() {
+                  public void onClick(android.content.DialogInterface d, int w) {
+                    Catalogue.removeImported(MainActivity.this, book.id);
+                    recreate();
+                  }
+                }).show();
+            return true;
+          }
+        });
+      }
       list.addView(row);
       final ImageView cover = (ImageView) row.findViewById(R.id.cover);
       cover.setImageBitmap(placeholder(book.title, list.getChildCount()));

@@ -39,8 +39,17 @@ public class Catalogue {
     return out;
   }
 
-  public static void saveImported(Context ctx, List<Book> imported) {
-    try {
+  /** Removes one imported book; bundled books are never touched. */
+  public static void removeImported(Context ctx, String id) {
+    if (id == null) return;
+    List<Book> keep = new ArrayList<>();
+    for (Book b : loadImported(ctx)) {
+      if (b.id == null || !b.id.equals(id)) keep.add(b);
+    }
+    saveImported(ctx, keep);
+  }
+
+  public static void saveImported(Context ctx, List<Book> imported) {    try {
       JSONArray arr = new JSONArray();
       for (Book b : imported) arr.put(toJson(b));
       java.io.FileOutputStream o = new java.io.FileOutputStream(new java.io.File(ctx.getFilesDir(), "library.json"));
