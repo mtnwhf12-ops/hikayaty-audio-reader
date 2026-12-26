@@ -6,6 +6,7 @@ BT=${BT:-/workspace/apk/android-14}
 AJ=${AJ:-/workspace/sdk/p34/android-34/android.jar}
 ECJ=${ECJ:-/workspace/sdk/ecj.jar}
 PDFBOX=${PDFBOX:-/workspace/sdk/pb/classes.jar}
+PB_ASSETS=${PB_ASSETS:-/workspace/sdk/pb/assets}
 KS=${KS:-/workspace/apk/moamen.jks}
 KSPASS=${KSPASS:-$(cat /workspace/apk/ks.pass)}
 OUT=${1:-/downloads/hikayaty.apk}
@@ -18,6 +19,8 @@ cd build
 cp base.apk unaligned.apk
 cp base.apk tmp.apk && zip -q tmp.apk build/classes*.dex 2>/dev/null || zip -q tmp.apk classes.dex; rm -f unaligned.apk; mv tmp.apk unaligned.apk
 cp -r ../assets . 2>/dev/null || true
+# PDFBox needs its own data files (glyph lists, CMaps) inside the APK, or it dies on the first real PDF.
+if [ -d "$PB_ASSETS" ]; then mkdir -p assets && cp -r "$PB_ASSETS"/. assets/; fi
 zip -q -r unaligned.apk assets 2>/dev/null || true
 if [ -n "$KEYFILE" ]; then mkdir -p assets && cp "$KEYFILE" assets/key.txt && zip -q unaligned.apk assets/key.txt; fi
 "$BT/zipalign" -p -f 4 unaligned.apk aligned.apk
