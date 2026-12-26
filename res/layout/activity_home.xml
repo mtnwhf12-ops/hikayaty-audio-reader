@@ -9,14 +9,20 @@
     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
         android:text="حكايات مسموعة بصوت مصري" android:textSize="14sp" android:textColor="@color/muted" android:layout_marginTop="4dp"/>
     <LinearLayout android:id="@+id/continueCard" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:orientation="vertical" android:padding="16dp" android:layout_marginTop="18dp"
-        android:background="@color/green" android:visibility="gone">
-      <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-          android:text="كمل سماع" android:textColor="#FFFFFF" android:textSize="14sp"/>
-      <TextView android:id="@+id/continueTitle" android:layout_width="wrap_content" android:layout_height="wrap_content"
-          android:textColor="#FFFFFF" android:textSize="20sp" android:textStyle="bold" android:layout_marginTop="6dp"/>
-      <TextView android:id="@+id/continueSub" android:layout_width="wrap_content" android:layout_height="wrap_content"
-          android:textColor="#DFF3EC" android:textSize="13sp" android:layout_marginTop="4dp"/>
+        android:orientation="horizontal" android:gravity="center_vertical" android:padding="14dp"
+        android:layout_marginTop="18dp" android:background="@color/green" android:visibility="gone">
+      <ImageView android:id="@+id/continueCover" android:layout_width="72dp" android:layout_height="72dp"
+          android:scaleType="centerCrop" android:background="#0B4A3D"/>
+      <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+          android:orientation="vertical" android:paddingStart="14dp">
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="كمل سماع" android:textColor="#DFF3EC" android:textSize="13sp"/>
+        <TextView android:id="@+id/continueTitle" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:textColor="#FFFFFF" android:textSize="19sp" android:textStyle="bold" android:layout_marginTop="4dp"
+            android:maxLines="1" android:ellipsize="end"/>
+        <TextView android:id="@+id/continueSub" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:textColor="#DFF3EC" android:textSize="13sp" android:layout_marginTop="3dp"/>
+      </LinearLayout>
     </LinearLayout>
     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
         android:text="الكتب" android:textSize="18sp" android:textStyle="bold" android:textColor="@color/ink" android:layout_marginTop="22dp"/>
