@@ -112,6 +112,11 @@ public class MainActivity extends Activity {
       cont.setOnClickListener(new View.OnClickListener() {
         public void onClick(View v) { open(book, getPreferences(MODE_PRIVATE).getInt("lastSection", 0)); }
       });
+      final ImageView cc = (ImageView) findViewById(R.id.continueCover);
+      if (cc != null) {
+        cc.setImageBitmap(placeholder(book.title, lastBook));
+        loadCover(book, cc);
+      }
     }
   }
 
@@ -243,8 +248,14 @@ public class MainActivity extends Activity {
           if (in != null) in.close();
         } catch (Exception e) { r = null; }
         if (r == null || r.sections.isEmpty()) {
-          ui.post(new Runnable() { public void run() { Toast.makeText(MainActivity.this, "مش قادر أقرا الملف ده", Toast.LENGTH_LONG).show(); } });
+          final String why = (r != null && r.error != null) ? r.error : "مش قادر أقرا الملف ده";
+          ui.post(new Runnable() { public void run() { Toast.makeText(MainActivity.this, why, Toast.LENGTH_LONG).show(); } });
           return;
+        }
+        if (r.truncated) {
+          ui.post(new Runnable() { public void run() {
+            Toast.makeText(MainActivity.this, "الكتاب طويل، قريت أول ٣٠٠ صفحة", Toast.LENGTH_LONG).show();
+          } });
         }
         final String bookTitle = r.title;
         Catalogue.Book book = new Catalogue.Book();
