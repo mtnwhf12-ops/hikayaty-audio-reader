@@ -58,8 +58,7 @@ public class GeminiTts extends Tts {
     byte[] audio = Base64.decode(inline.getString("data"), Base64.DEFAULT);
     // The API already answers with a complete WAV file; wrapping it again as raw
     // PCM produces a file no player will open, which is why the button did nothing.
-    boolean isWav = audio.length > 12 && audio[0] == 'R' && audio[1] == 'I' && audio[2] == 'F' && audio[3] == 'F';
-    Wav.save(out, isWav ? audio : Wav.fromPcm(audio, 24000, 1));
+    Wav.save(out, Wav.forGemini(audio));
     return out;
   }
 }

@@ -31,6 +31,16 @@ public class Wav {
   private static void writeShort(ByteArrayOutputStream o, int v) {
     o.write(v & 0xff); o.write((v >> 8) & 0xff);
   }
+  /**
+   * The Gemini speech API answers with a complete WAV file. Some responses are raw
+   * PCM instead, so check the header and wrap only when it is really missing.
+   */
+  public static byte[] forGemini(byte[] audio) {
+    boolean isWav = audio != null && audio.length > 12
+        && audio[0] == 'R' && audio[1] == 'I' && audio[2] == 'F' && audio[3] == 'F';
+    return isWav ? audio : fromPcm(audio, 24000, 1);
+  }
+
   public static void save(File f, byte[] wav) throws Exception {
     FileOutputStream out = new FileOutputStream(f); out.write(wav); out.close();
   }
