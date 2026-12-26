@@ -59,8 +59,23 @@ public class MainActivity extends Activity {
       list.addView(t);
       return;
     }
-    for (final Catalogue.Book book : books) {
-      View row = LayoutInflater.from(this).inflate(R.layout.item_book, list, false);
+    android.widget.LinearLayout rowView = null;
+    int perRow = 2;
+    for (int bi2 = 0; bi2 < books.size(); bi2++) {
+      final Catalogue.Book book = books.get(bi2);
+      if (bi2 % perRow == 0) {
+        rowView = new android.widget.LinearLayout(this);
+        rowView.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+        rowView.setLayoutParams(new android.widget.LinearLayout.LayoutParams(
+            android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+            android.widget.LinearLayout.LayoutParams.WRAP_CONTENT));
+        list.addView(rowView);
+      }
+      View row = LayoutInflater.from(this).inflate(R.layout.item_book_grid, rowView, false);
+      android.widget.LinearLayout.LayoutParams lp = (android.widget.LinearLayout.LayoutParams) row.getLayoutParams();
+      lp.setMarginEnd(bi2 % perRow == 0 ? 8 : 0);
+      lp.setMarginStart(bi2 % perRow == 0 ? 0 : 8);
+      row.setLayoutParams(lp);
       ((TextView) row.findViewById(R.id.title)).setText(book.title);
       ((TextView) row.findViewById(R.id.sub)).setText(book.author + "  " + arabicNumber(book.sections.size()) + " أجزاء");
       row.setOnClickListener(new View.OnClickListener() {
@@ -82,9 +97,9 @@ public class MainActivity extends Activity {
           }
         });
       }
-      list.addView(row);
+      rowView.addView(row);
       final ImageView cover = (ImageView) row.findViewById(R.id.cover);
-      cover.setImageBitmap(placeholder(book.title, list.getChildCount()));
+      cover.setImageBitmap(placeholder(book.title, bi2));
       loadCover(book, cover);
     }
     View cont = findViewById(R.id.continueCard);
