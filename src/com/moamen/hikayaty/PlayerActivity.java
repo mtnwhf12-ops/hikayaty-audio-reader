@@ -22,6 +22,8 @@ public class PlayerActivity extends Activity implements PlaybackService.Listener
   private final ExecutorService pool = Executors.newSingleThreadExecutor();
   private Catalogue.Book book;
   private int section;
+  private int bookIndex;
+  private boolean advanced;
   private boolean userSeeking;
   private SeekBar seek;
   private TextView meta, credit;
@@ -39,6 +41,7 @@ public class PlayerActivity extends Activity implements PlaybackService.Listener
     section = getIntent().getIntExtra("section", 0);
     if (books.isEmpty() || bi >= books.size()) { finish(); return; }
     book = books.get(bi);
+    bookIndex = bi;
     if (b != null) {
       section = b.getInt("section", section);
       voice = b.getString("voice", voice);
@@ -124,6 +127,7 @@ public class PlayerActivity extends Activity implements PlaybackService.Listener
   }
 
   private void showSection() {
+    getPreferences(MODE_PRIVATE).edit().putInt("lastBook", bookIndex).putInt("lastSection", section).apply();
     Catalogue.Section s = book.sections.get(section);
     meta.setText("الجزء " + (section + 1) + " من " + book.sections.size());
     credit.setText(s.imageCredit);
@@ -209,8 +213,15 @@ public class PlayerActivity extends Activity implements PlaybackService.Listener
       PlaybackService s = PlaybackService.get();
       if (s != null && !userSeeking) {
         int d = s.duration();
-        if (d > 0) { seek.setMax(d); seek.setProgress(s.position()); }
+        int pos = s.position();
+        if (d > 0) { seek.setMax(d); seek.setProgress(pos); }
         play.setText(s.isPlaying() ? "إيقاف مؤقت" : "شغّل");
+        // the end of a part carries on into the next one, the way an audiobook should
+        if (s.isPlaying()) advanced = false;
+        if (!advanced && d > 0 && !s.isPlaying() && pos >= d - 800 && section + 1 < book.sections.size()) {
+          advanced = true;
+          goSection(section + 1);
+        }
       }
       ui.postDelayed(this, 500);
     }
