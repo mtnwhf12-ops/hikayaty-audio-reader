@@ -25,8 +25,11 @@ public class PlayerActivity extends Activity implements PlaybackService.Listener
   private boolean userSeeking;
   private SeekBar seek;
   private TextView meta, credit;
-  private Button play;
+  private Button play, speedBtn, voiceBtn;
   private ImageView art;
+  private String voice = Tts.VOICE_MALE;
+  private static final float[] SPEEDS = {1f, 1.25f, 1.5f, 0.75f};
+  private int speedIndex = 0;
 
   @Override protected void onCreate(Bundle b) {
     super.onCreate(b);
@@ -54,6 +57,30 @@ public class PlayerActivity extends Activity implements PlaybackService.Listener
     findViewById(R.id.fwd15).setOnClickListener(new View.OnClickListener() {
       public void onClick(View v) { PlaybackService s = PlaybackService.get(); if (s != null) s.seekTo(s.position() + 15000); }
     });
+    speedBtn = findViewById(R.id.speed);
+    voiceBtn = findViewById(R.id.voice);
+    speedBtn.setOnClickListener(new View.OnClickListener() {
+      public void onClick(View v) {
+        speedIndex = (speedIndex + 1) % SPEEDS.length;
+        float s = SPEEDS[speedIndex];
+        speedBtn.setText("السرعة " + speedLabel(s));
+        PlaybackService svc = PlaybackService.get();
+        if (svc != null) svc.setSpeed(s);
+      }
+    });
+    voiceBtn.setOnClickListener(new View.OnClickListener() {
+      public void onClick(View v) {
+        voice = Tts.VOICE_MALE.equals(voice) ? Tts.VOICE_FEMALE : Tts.VOICE_MALE;
+        voiceBtn.setText(Tts.VOICE_MALE.equals(voice) ? "الصوت: رجل" : "الصوت: ست");
+        prepareAndPlay();
+      }
+    });
+    findViewById(R.id.next_sec).setOnClickListener(new View.OnClickListener() {
+      public void onClick(View v) { goSection(section + 1); }
+    });
+    findViewById(R.id.prev_sec).setOnClickListener(new View.OnClickListener() {
+      public void onClick(View v) { goSection(section - 1); }
+    });
     seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
       public void onProgressChanged(SeekBar sb, int p, boolean fromUser) { if (fromUser) userSeeking = true; }
       public void onStartTrackingTouch(SeekBar sb) { userSeeking = true; }
@@ -68,6 +95,20 @@ public class PlayerActivity extends Activity implements PlaybackService.Listener
     showSection();
     prepareAndPlay();
     ticker.run();
+  }
+
+  private void goSection(int n) {
+    if (n < 0 || n >= book.sections.size()) return;
+    section = n;
+    showSection();
+    prepareAndPlay();
+  }
+
+  private static String speedLabel(float s) {
+    if (s == 1f) return "١×";
+    if (s == 0.75f) return "٠٫٧٥×";
+    if (s == 1.25f) return "١٫٢٥×";
+    return "١٫٥×";
   }
 
   private void showSection() {
@@ -104,9 +145,9 @@ public class PlayerActivity extends Activity implements PlaybackService.Listener
         File cache = new File(getFilesDir(), "audio");
         File f = null;
         try {
-          f = Tts.primary(PlayerActivity.this).speak(PlayerActivity.this, s.text, Tts.VOICE_MALE, cache);
+          f = Tts.primary(PlayerActivity.this).speak(PlayerActivity.this, s.text, voice, cache);
         } catch (Exception e) {
-          try { f = Tts.fallback().speak(PlayerActivity.this, s.text, Tts.VOICE_MALE, cache); }
+          try { f = Tts.fallback().speak(PlayerActivity.this, s.text, voice, cache); }
           catch (Exception e2) { f = null; }
         }
         if (f == null) return;

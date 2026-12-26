@@ -36,6 +36,7 @@ public class PlaybackService extends Service implements MediaPlayer.OnCompletion
   private String title = "";
   private int section = 0;
   private boolean prepared = false;
+  private float speed = 1f;
 
   public static PlaybackService get() { return instance; }
 
@@ -74,6 +75,7 @@ public class PlaybackService extends Service implements MediaPlayer.OnCompletion
       player.prepare();
       player.start();
       prepared = true;
+      applySpeed();
       startForeground(1, buildNotification(true));
       push();
     } catch (Exception e) {
@@ -90,6 +92,24 @@ public class PlaybackService extends Service implements MediaPlayer.OnCompletion
   }
 
   public void seekTo(int ms) { if (player != null) { player.seekTo(ms); push(); } }
+
+  /** Playback speed, kept across tracks so the choice survives a section change. */
+  public void setSpeed(float s) {
+    speed = s;
+    applySpeed();
+    push();
+  }
+
+  public float speed() { return speed; }
+
+  private void applySpeed() {
+    if (player == null || !prepared) return;
+    try {
+      android.media.PlaybackParams p = new android.media.PlaybackParams();
+      p.setSpeed(speed);
+      player.setPlaybackParams(p);
+    } catch (Exception ignored) { }
+  }
 
   public int position() { return player != null && prepared ? player.getCurrentPosition() : 0; }
   public int duration() { return player != null && prepared ? player.getDuration() : 0; }
