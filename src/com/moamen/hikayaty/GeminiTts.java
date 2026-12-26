@@ -34,7 +34,8 @@ public class GeminiTts extends Tts {
   @Override public String name() { return "gemini"; }
 
   @Override public File speak(Context ctx, String text, String voice, File cacheDir) throws Exception {
-    if (key.length() < 10) throw new Exception("no key");
+    if (key.length() < 10) throw new Exception("no key in assets/key.txt");
+    android.util.Log.i("hikayaty", "gemini request voice=" + voice + " chars=" + text.length());
     File out = Http.cacheFile(cacheDir, "tts-" + voice + "-" + Integer.toHexString(text.hashCode()) + ".wav");
     if (Http.has(out)) return out;
 
