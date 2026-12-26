@@ -151,7 +151,8 @@ public class MainActivity extends Activity {
         ui.post(new Runnable() {
           public void run() {
             if (titles.isEmpty()) {
-              Toast.makeText(MainActivity.this, "مش لاقي كتاب بالاسم ده", Toast.LENGTH_LONG).show();
+              Toast.makeText(MainActivity.this, Http.online(MainActivity.this)
+                  ? "مش لاقي كتاب بالاسم ده" : "مفيش نت — وصّل النت وجرّب تاني", Toast.LENGTH_LONG).show();
               return;
             }
             new android.app.AlertDialog.Builder(MainActivity.this)
@@ -186,7 +187,8 @@ public class MainActivity extends Activity {
         ui.post(new Runnable() {
           public void run() {
             if (body == null) {
-              Toast.makeText(MainActivity.this, "مش قادر أجيب الكتاب ده", Toast.LENGTH_LONG).show();
+              Toast.makeText(MainActivity.this, Http.online(MainActivity.this)
+                  ? "مش قادر أجيب الكتاب ده" : "مفيش نت — وصّل النت وجرّب تاني", Toast.LENGTH_LONG).show();
               return;
             }
             Catalogue.Book book = new Catalogue.Book();
@@ -200,7 +202,7 @@ public class MainActivity extends Activity {
               sec.index = i;
               sec.text = parts.get(i);
               sec.imageQuery = TextClean.photoQuery(sec.text);
-              sec.imageCredit = "Wikimedia Commons";
+              sec.imageCredit = "ويكيميديا كومنز";
               book.sections.add(sec);
             }
             java.util.List<Catalogue.Book> imported = Catalogue.loadImported(MainActivity.this);
@@ -255,9 +257,25 @@ public class MainActivity extends Activity {
       slp.topMargin = pad / 3;
       box.addView(stages[i], slp);
     }
+    final java.util.concurrent.atomic.AtomicBoolean finished = new java.util.concurrent.atomic.AtomicBoolean(false);
+    final java.util.concurrent.atomic.AtomicBoolean cancelled = new java.util.concurrent.atomic.AtomicBoolean(false);
     final android.app.AlertDialog dlg = new android.app.AlertDialog.Builder(this)
-        .setTitle("بستورد الكتاب").setView(box).setCancelable(false).create();
+        .setTitle("بستورد الكتاب").setView(box).setCancelable(false)
+        .setNegativeButton("إلغاء", new android.content.DialogInterface.OnClickListener() {
+          public void onClick(android.content.DialogInterface d, int w) {
+            cancelled.set(true);
+            finished.set(true);
+          }
+        }).create();
     dlg.show();
+    // A dialog with no way out is worse than an error: after eight minutes it
+    // closes itself and says plainly that the file stopped.
+    ui.postDelayed(new Runnable() { public void run() {
+      if (finished.compareAndSet(false, true)) {
+        dlg.dismiss();
+        Toast.makeText(MainActivity.this, "الملف واقف — جرّب ملف تاني أو أصغر", Toast.LENGTH_LONG).show();
+      }
+    } }, 8 * 60 * 1000);
     final PdfImport.Progress progress = new PdfImport.Progress() {
       public void stage(final String label, final int percent) {
         ui.post(new Runnable() { public void run() {
@@ -288,11 +306,15 @@ public class MainActivity extends Activity {
           if (in != null) in.close();
         } catch (Exception e) { r = null; }
         if (r == null || r.sections.isEmpty()) {
-          ui.post(new Runnable() { public void run() { dlg.dismiss(); } });
           final String why = (r != null && r.error != null) ? r.error : "مش قادر أقرا الملف ده";
-          ui.post(new Runnable() { public void run() { Toast.makeText(MainActivity.this, why, Toast.LENGTH_LONG).show(); } });
+          ui.post(new Runnable() { public void run() {
+            if (!finished.compareAndSet(false, true)) return;
+            dlg.dismiss();
+            Toast.makeText(MainActivity.this, why, Toast.LENGTH_LONG).show();
+          } });
           return;
         }
+        if (cancelled.get()) return;
         if (r.truncated) {
           ui.post(new Runnable() { public void run() {
             Toast.makeText(MainActivity.this, "الكتاب طويل، قريت أول ٣٠٠ صفحة", Toast.LENGTH_LONG).show();
@@ -309,18 +331,20 @@ public class MainActivity extends Activity {
           sec.index = i;
           sec.text = r.sections.get(i);
           sec.imageQuery = TextClean.photoQuery(sec.text);
-          sec.imageCredit = "Wikimedia Commons";
+          sec.imageCredit = "ويكيميديا كومنز";
           book.sections.add(sec);
         }
         java.util.List<Catalogue.Book> imported = Catalogue.loadImported(MainActivity.this);
         imported.add(0, book);
         if (!Catalogue.saveImported(MainActivity.this, imported)) {
           ui.post(new Runnable() { public void run() {
+            if (!finished.compareAndSet(false, true)) return;
             dlg.dismiss();
             Toast.makeText(MainActivity.this, "مفيش مساحة كفاية على الموبايل — فضّي شوية وجرّب تاني", Toast.LENGTH_LONG).show();
           } });
           return;
         }
+        if (cancelled.get()) return;
         // pictures first, then the first voice, each one a real step on the bar
         int pics = Math.min(2, book.sections.size());
         for (int i = 0; i < pics; i++) {
@@ -342,6 +366,7 @@ public class MainActivity extends Activity {
         }
         progress.stage("جاهز", 100);
         ui.post(new Runnable() { public void run() {
+          if (!finished.compareAndSet(false, true)) return;
           dlg.dismiss();
           Toast.makeText(MainActivity.this, "جاهز: " + bookTitle, Toast.LENGTH_SHORT).show();
           recreate();
@@ -397,22 +422,6 @@ public class MainActivity extends Activity {
     StringBuilder b = new StringBuilder();
     for (char c : String.valueOf(n).toCharArray()) b.append(digits.charAt(c - '0'));
     return b.toString();
-  }
-
-  /** Never a white box: a coloured card with the book's first letter shows at once. */
-  private Bitmap placeholder(String title, int seed) {
-    int[] colors = {0xFF0F5F4F, 0xFF7A4B2A, 0xFF2A4B7A, 0xFF6B2A4B, 0xFF4B6B2A};
-    int color = colors[Math.abs(seed) % colors.length];
-    Bitmap bm = Bitmap.createBitmap(300, 300, Bitmap.Config.ARGB_8888);
-    Canvas c = new Canvas(bm);
-    c.drawColor(color);
-    Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-    p.setColor(Color.WHITE);
-    p.setTextSize(150);
-    p.setTextAlign(Paint.Align.CENTER);
-    String letter = title.trim().isEmpty() ? "ح" : title.trim().substring(0, 1);
-    c.drawText(letter, 150, 200, p);
-    return bm;
   }
 
   /** A picture for every cover, from Commons, cached; the row stays honest while it loads. */
