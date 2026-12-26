@@ -11,7 +11,7 @@ OUT=${1:-/downloads/hikayaty.apk}
 rm -rf build && mkdir -p build/classes build/gen
 "$BT/aapt2" compile --dir res -o build/res.zip
 "$BT/aapt2" link -o build/base.apk -I "$AJ" --manifest AndroidManifest.xml build/res.zip --java build/gen
-java -jar "$ECJ" -source 8 -target 8 -nowarn -bootclasspath "$AJ" -classpath "$AJ" -d build/classes $(find src build/gen -name '*.java')
+java -Dfile.encoding=UTF-8 -jar "$ECJ" -encoding UTF-8 -source 8 -target 8 -nowarn -bootclasspath "$AJ" -classpath "$AJ" -d build/classes $(find src build/gen -name '*.java')
 "$BT/d8" --lib "$AJ" --output build $(find build/classes -name '*.class')
 cd build
 cp base.apk unaligned.apk
