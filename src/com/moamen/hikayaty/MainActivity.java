@@ -32,6 +32,7 @@ public class MainActivity extends Activity {
   private static final int PICK_PDF = 41;
 
   @Override protected void onCreate(Bundle b) {
+    getWindow().getDecorView().setLayoutDirection(android.view.View.LAYOUT_DIRECTION_RTL);
     super.onCreate(b);
     setContentView(R.layout.activity_home);
     list = findViewById(R.id.books);
@@ -99,7 +100,7 @@ public class MainActivity extends Activity {
       }
       rowView.addView(row);
       final ImageView cover = (ImageView) row.findViewById(R.id.cover);
-      cover.setImageBitmap(placeholder(book.title, bi2));
+      cover.setImageBitmap(Covers.forBook(this, book.id, book.title, 720));
       loadCover(book, cover);
     }
     View cont = findViewById(R.id.continueCard);
@@ -114,8 +115,7 @@ public class MainActivity extends Activity {
       });
       final ImageView cc = (ImageView) findViewById(R.id.continueCover);
       if (cc != null) {
-        cc.setImageBitmap(placeholder(book.title, lastBook));
-        loadCover(book, cc);
+        cc.setImageBitmap(Covers.forBook(this, book.id, book.title, 480));
       }
     }
   }
@@ -229,7 +229,47 @@ public class MainActivity extends Activity {
     super.onActivityResult(req, res, data);
     if (req != PICK_PDF || res != RESULT_OK || data == null || data.getData() == null) return;
     final Uri uri = data.getData();
-    Toast.makeText(this, "بستخرج النص…", Toast.LENGTH_SHORT).show();
+    android.widget.LinearLayout box = new android.widget.LinearLayout(this);
+    box.setOrientation(android.widget.LinearLayout.VERTICAL);
+    int pad = (int) (24 * getResources().getDisplayMetrics().density);
+    box.setPadding(pad, pad, pad, pad);
+    final TextView stepView = new TextView(this);
+    stepView.setText("بفتح الملف…");
+    stepView.setTextSize(15);
+    final android.widget.ProgressBar bar = new android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+    bar.setMax(100);
+    bar.setProgress(0);
+    android.widget.LinearLayout.LayoutParams blp = new android.widget.LinearLayout.LayoutParams(
+        android.widget.LinearLayout.LayoutParams.MATCH_PARENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT);
+    blp.topMargin = pad / 2;
+    box.addView(stepView);
+    box.addView(bar, blp);
+    final TextView[] stages = new TextView[3];
+    String[] names = {"النص", "الصور", "الصوت"};
+    for (int i = 0; i < 3; i++) {
+      stages[i] = new TextView(this);
+      stages[i].setText("○  " + names[i]);
+      stages[i].setTextSize(14);
+      android.widget.LinearLayout.LayoutParams slp = new android.widget.LinearLayout.LayoutParams(
+          android.widget.LinearLayout.LayoutParams.MATCH_PARENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT);
+      slp.topMargin = pad / 3;
+      box.addView(stages[i], slp);
+    }
+    final android.app.AlertDialog dlg = new android.app.AlertDialog.Builder(this)
+        .setTitle("بستورد الكتاب").setView(box).setCancelable(false).create();
+    dlg.show();
+    final PdfImport.Progress progress = new PdfImport.Progress() {
+      public void stage(final String label, final int percent) {
+        ui.post(new Runnable() { public void run() {
+          stepView.setText(label);
+          bar.setProgress(Math.max(0, Math.min(100, percent)));
+          // the three stages say what the bar is counting: text, then pictures, then voice
+          if (percent >= 80) stages[0].setText("✓  النص"); else if (percent > 5) stages[0].setText("…  النص");
+          if (percent >= 92) stages[1].setText("✓  الصور"); else if (percent >= 80) stages[1].setText("…  الصور");
+          if (percent >= 100) stages[2].setText("✓  الصوت"); else if (percent >= 92) stages[2].setText("…  الصوت");
+        } });
+      }
+    };
     pool.execute(new Runnable() {
       public void run() {
         String name = "كتاب جديد";
@@ -244,10 +284,11 @@ public class MainActivity extends Activity {
         PdfImport.Result r;
         try {
           java.io.InputStream in = getContentResolver().openInputStream(uri);
-          r = PdfImport.read(MainActivity.this, in, name.replace(".pdf", "").replace(".PDF", ""));
+          r = PdfImport.read(MainActivity.this, in, name.replace(".pdf", "").replace(".PDF", ""), progress);
           if (in != null) in.close();
         } catch (Exception e) { r = null; }
         if (r == null || r.sections.isEmpty()) {
+          ui.post(new Runnable() { public void run() { dlg.dismiss(); } });
           final String why = (r != null && r.error != null) ? r.error : "مش قادر أقرا الملف ده";
           ui.post(new Runnable() { public void run() { Toast.makeText(MainActivity.this, why, Toast.LENGTH_LONG).show(); } });
           return;
@@ -275,13 +316,33 @@ public class MainActivity extends Activity {
         imported.add(0, book);
         if (!Catalogue.saveImported(MainActivity.this, imported)) {
           ui.post(new Runnable() { public void run() {
+            dlg.dismiss();
             Toast.makeText(MainActivity.this, "مفيش مساحة كفاية على الموبايل — فضّي شوية وجرّب تاني", Toast.LENGTH_LONG).show();
           } });
           return;
         }
-        // prepare the first sections before he ever presses play
-        prefetch(book);
+        // pictures first, then the first voice, each one a real step on the bar
+        int pics = Math.min(2, book.sections.size());
+        for (int i = 0; i < pics; i++) {
+          progress.stage("بجيب صور الجزء " + (i + 1), 82 + i * 4);
+          final Catalogue.Section s = book.sections.get(i);
+          File cache = new File(getFilesDir(), "images");
+          File f = Http.cacheFile(cache, "sec-" + s.imageQuery.hashCode() + ".jpg");
+          try {
+            if (!Http.has(f)) {
+              byte[] d = Commons.photoFor(s.imageQuery, 1200);
+              if (d != null) Http.write(f, d);
+            }
+          } catch (Exception ignored) { }
+        }
+        progress.stage("بجهّز أول جزء صوت", 92);
+        if (!book.sections.isEmpty()) {
+          File audio = new File(getFilesDir(), "audio");
+          try { Tts.speakAny(MainActivity.this, book.sections.get(0).text, Tts.VOICE_MALE, audio); } catch (Exception ignored) { }
+        }
+        progress.stage("جاهز", 100);
         ui.post(new Runnable() { public void run() {
+          dlg.dismiss();
           Toast.makeText(MainActivity.this, "جاهز: " + bookTitle, Toast.LENGTH_SHORT).show();
           recreate();
         } });
@@ -356,6 +417,7 @@ public class MainActivity extends Activity {
 
   /** A picture for every cover, from Commons, cached; the row stays honest while it loads. */
   private void loadCover(final Catalogue.Book book, final ImageView view) {
+    if (Covers.hasAsset(this, book.id)) return;
     pool.execute(new Runnable() {
       public void run() {
         File cache = new File(getFilesDir(), "images");

@@ -9,10 +9,12 @@ import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
 import android.widget.Button;
+import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.SeekBar;
 import android.widget.TextView;
 import java.io.File;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -26,15 +28,21 @@ public class PlayerActivity extends Activity implements PlaybackService.Listener
   private boolean advanced;
   private boolean userSeeking;
   private boolean preparing;
+  private final List<File> pics = new ArrayList<File>();
+  private int picIndex = 0;
+  private long lastPicAt = 0;
   private SeekBar seek;
   private TextView meta, credit;
-  private Button play, speedBtn, voiceBtn;
+  private ImageButton play;
+  private Button speedBtn, voiceBtn;
+  private TextView elapsed, remaining, author;
   private ImageView art;
   private String voice = Tts.VOICE_MALE;
   private static final float[] SPEEDS = {1f, 1.25f, 1.5f, 0.75f};
   private int speedIndex = 0;
 
   @Override protected void onCreate(Bundle b) {
+    getWindow().getDecorView().setLayoutDirection(android.view.View.LAYOUT_DIRECTION_RTL);
     super.onCreate(b);
     setContentView(R.layout.activity_player);
     List<Catalogue.Book> books = Catalogue.load(this);
@@ -50,11 +58,16 @@ public class PlayerActivity extends Activity implements PlaybackService.Listener
       speedIndex = b.getInt("speedIndex", speedIndex);
     }
     art = findViewById(R.id.art);
+    author = findViewById(R.id.author);
+    elapsed = findViewById(R.id.elapsed);
+    remaining = findViewById(R.id.remaining);
     meta = findViewById(R.id.meta);
     credit = findViewById(R.id.credit);
     play = findViewById(R.id.play);
     seek = findViewById(R.id.seek);
     ((TextView) findViewById(R.id.title)).setText(book.title);
+    if (author != null) author.setText(book.author == null || book.author.length() == 0 ? "حكاياتي" : book.author);
+    art.setImageBitmap(Covers.forBook(this, book.id, book.title, 1080));
     play.setOnClickListener(new View.OnClickListener() {
       public void onClick(View v) {
         PlaybackService svc = PlaybackService.get();
@@ -84,6 +97,9 @@ public class PlayerActivity extends Activity implements PlaybackService.Listener
         voiceBtn.setText(Tts.VOICE_MALE.equals(voice) ? "الصوت: رجل" : "الصوت: ست");
         prepareAndPlay();
       }
+    });
+    findViewById(R.id.turn).setOnClickListener(new View.OnClickListener() {
+      public void onClick(View v) { nextPic(true); }
     });
     findViewById(R.id.next_sec).setOnClickListener(new View.OnClickListener() {
       public void onClick(View v) { goSection(section + 1); }
@@ -133,12 +149,101 @@ public class PlayerActivity extends Activity implements PlaybackService.Listener
     return "١٫٥×";
   }
 
+  /** The part's own photographs, one after another while the voice runs. */
+  private void loadPictures(final String query, final int secIndex) {
+    pool.execute(new Runnable() {
+      public void run() {
+        final List<File> found = new ArrayList<File>();
+        File dir = new File(getFilesDir(), "pics");
+        // The pictures of the five books travel inside the app, so a part always
+        // has pictures to turn even with no network at all.
+        for (int i = 1; i <= 4; i++) {
+          File out = Http.cacheFile(dir, "b-" + book.id + "-p" + (secIndex + 1) + "-" + i + ".jpg");
+          if (!Http.has(out)) {
+            try {
+              java.io.InputStream in = getAssets().open("pics/" + book.id + "-p" + (secIndex + 1) + "-" + i + ".jpg");
+              java.io.FileOutputStream fo = new java.io.FileOutputStream(out);
+              byte[] buf = new byte[16384];
+              int n;
+              while ((n = in.read(buf)) > 0) fo.write(buf, 0, n);
+              fo.close();
+              in.close();
+            } catch (Exception e) { break; }
+          }
+          if (Http.has(out)) found.add(out);
+        }
+        String key = Integer.toHexString(query.hashCode());
+        for (int i = 0; i < 4; i++) {
+          File f = Http.cacheFile(dir, "p-" + key + "-" + i + ".jpg");
+          if (Http.has(f) && !found.contains(f)) found.add(f);
+        }
+        if (found.size() < 2) {
+          try {
+            List<byte[]> data = Commons.photosFor(query, 700, 4);
+            int i = 0;
+            for (byte[] d : data) {
+              File f = Http.cacheFile(dir, "p-" + key + "-" + i + ".jpg");
+              Http.write(f, d);
+              if (!found.contains(f)) found.add(f);
+              i++;
+            }
+          } catch (Exception ignored) { }
+        }
+        ui.post(new Runnable() {
+          public void run() {
+            pics.clear();
+            pics.addAll(found);
+            picIndex = 0;
+            showPic();
+          }
+        });
+      }
+    });
+  }
+
+  private void showPic() {
+    PlaybackService svc = PlaybackService.get();
+    android.util.Log.i("hikayaty", "picture " + (picIndex % Math.max(1, pics.size()) + 1) + "/" + pics.size()
+        + " part=" + (section + 1) + " pos=" + (svc == null ? 0 : svc.position()));
+    if (pics.isEmpty()) {
+      art.setImageBitmap(Covers.forBook(this, book.id, book.title, 1080));
+      return;
+    }
+    Bitmap bm = BitmapFactory.decodeFile(pics.get(picIndex % pics.size()).getAbsolutePath());
+    if (bm != null) art.setImageBitmap(bm);
+    credit.setText("صورة " + (picIndex % pics.size() + 1) + " من " + pics.size() + " · ويكيميديا كومنز");
+  }
+
+  private void nextPic(boolean byHand) {
+    if (pics.size() < 2) return;
+    picIndex = (picIndex + 1) % pics.size();
+    lastPicAt = System.currentTimeMillis();
+    showPic();
+  }
+
+  private void setPlayIcon(boolean playing) {
+    play.setImageResource(playing ? R.drawable.ic_pause : R.drawable.ic_play);
+    play.setContentDescription(playing ? "إيقاف مؤقت" : "تشغيل");
+  }
+
+  private static String clock(int ms) {
+    if (ms < 0) ms = 0;
+    int total = ms / 1000;
+    String s = (total / 60) + ":" + (total % 60 < 10 ? "0" : "") + (total % 60);
+    StringBuilder b = new StringBuilder();
+    for (char ch : s.toCharArray()) {
+      if (ch >= '0' && ch <= '9') b.append((char) ('\u0660' + (ch - '0')));
+      else b.append(ch);
+    }
+    return b.toString();
+  }
+
   private void showSection() {
     getPreferences(MODE_PRIVATE).edit().putInt("lastBook", bookIndex).putInt("lastSection", section).apply();
     Catalogue.Section s = book.sections.get(section);
     meta.setText("الجزء " + (section + 1) + " من " + book.sections.size());
     credit.setText(s.imageCredit);
-    loadArt(s.imageQuery);
+    credit.setText("الغلاف: ويكيميديا كومنز");
   }
 
   /** The picture is fetched before the voice, so a section never opens blank. */
@@ -185,7 +290,8 @@ public class PlayerActivity extends Activity implements PlaybackService.Listener
   private void prepareAndPlay() {
     preparing = true;
     meta.setText("بجهّز الصوت…");
-    play.setText("بجهّز الصوت…");
+    play.setAlpha(0.45f);
+    setPlayIcon(false);
     // Whatever happens in the background, the screen never stays on "preparing":
     // after a minute and a half the reader gets the retry line back.
     ui.postDelayed(new Runnable() {
@@ -193,12 +299,14 @@ public class PlayerActivity extends Activity implements PlaybackService.Listener
         if (preparing) {
           preparing = false;
           meta.setText("مش قادر أجيب الصوت دلوقتي — دوس شغّل تاني");
-          play.setText("جرّب تاني");
+          play.setAlpha(1f);
+          setPlayIcon(false);
         }
       }
     }, 90000);
     pool.execute(new Runnable() {
       public void run() {
+            loadPictures(book.sections.get(section).imageQuery, section);
         Catalogue.Section s = book.sections.get(section);
         File cache = new File(getFilesDir(), "audio");
         File f = null;
@@ -209,14 +317,16 @@ public class PlayerActivity extends Activity implements PlaybackService.Listener
           ui.post(new Runnable() { public void run() {
             preparing = false;
             meta.setText("مش قادر أجيب الصوت دلوقتي — دوس شغّل تاني");
-            play.setText("جرّب تاني");
+            play.setAlpha(1f);
+            setPlayIcon(false);
           } });
           return;
         }
         ui.post(new Runnable() { public void run() {
           preparing = false;
           meta.setText("الجزء " + (section + 1) + " من " + book.sections.size());
-          play.setText("شغّل");
+          play.setAlpha(1f);
+          setPlayIcon(false);
         } });
         Intent i = new Intent(PlayerActivity.this, PlaybackService.class)
             .setAction(PlaybackService.ACTION_PLAY)
@@ -235,7 +345,17 @@ public class PlayerActivity extends Activity implements PlaybackService.Listener
         int d = s.duration();
         int pos = s.position();
         if (d > 0) { seek.setMax(d); seek.setProgress(pos); }
-        play.setText(s.isPlaying() ? "إيقاف مؤقت" : "شغّل");
+        setPlayIcon(s.isPlaying());
+        // the picture turns with the voice: one new picture every nine seconds of
+        // playback, counted from the audio position so it can never stall
+        if (s.isPlaying() && pics.size() > 1) {
+          int want = (Math.max(0, pos) / 9000) % pics.size();
+          if (want != picIndex) { picIndex = want; showPic(); }
+        }
+        if (d > 0) {
+          if (elapsed != null) elapsed.setText(clock(pos));
+          if (remaining != null) remaining.setText("−" + clock(Math.max(0, d - pos)));
+        }
         // the end of a part carries on into the next one, the way an audiobook should
         if (s.isPlaying()) advanced = false;
         if (!advanced && d > 0 && !s.isPlaying() && pos >= d - 800 && section + 1 < book.sections.size()) {
@@ -249,7 +369,7 @@ public class PlayerActivity extends Activity implements PlaybackService.Listener
 
   @Override public void onState(int section, int positionMs, int durationMs, boolean playing) {
     if (durationMs > 0 && !userSeeking) { seek.setMax(durationMs); seek.setProgress(positionMs); }
-    play.setText(playing ? "إيقاف مؤقت" : "شغّل");
+    setPlayIcon(playing);
   }
 
   @Override protected void onDestroy() { super.onDestroy(); pool.shutdown(); }

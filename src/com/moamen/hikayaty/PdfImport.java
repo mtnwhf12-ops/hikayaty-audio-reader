@@ -27,7 +27,14 @@ public class PdfImport {
     public String error = null;
   }
 
+  /** Told about each real stage, so the screen can show a bar that means something. */
+  public interface Progress { void stage(String label, int percent); }
+
   public static Result read(Context ctx, InputStream in, String fallbackTitle) {
+    return read(ctx, in, fallbackTitle, null);
+  }
+
+  public static Result read(Context ctx, InputStream in, String fallbackTitle, Progress progress) {
     Result r = new Result();
     r.title = fallbackTitle;
     PDDocument doc = null;
@@ -46,8 +53,13 @@ public class PdfImport {
         String cleaned = TextClean.clean(raw);
         if (cleaned.isEmpty() || TextClean.looksBroken(cleaned)) { r.droppedPages++; continue; }
         all.append(cleaned).append('\n');
+        if (progress != null && (p % 4 == 0 || p == last)) {
+          progress.stage("بقرا الصفحة " + p + " من " + last, 5 + (int) (65.0 * p / Math.max(1, last)));
+        }
       }
+      if (progress != null) progress.stage("بنضّف النص ونقسمه أجزاء", 74);
       r.sections = TextClean.sections(all.toString(), 900);
+      if (progress != null) progress.stage("جهّزت النص", 80);
       if (r.sections.isEmpty()) {
         r.error = "الملف ده صور مش نص، مش قادر أقرا منه";
       }
