@@ -46,6 +46,12 @@ public class MainActivity extends Activity {
         }
       });
     }
+    Button byName = findViewById(R.id.addByName);
+    if (byName != null) {
+      byName.setOnClickListener(new View.OnClickListener() {
+        public void onClick(View v) { askName(); }
+      });
+    }
     books = Catalogue.load(this);
     if (books.isEmpty()) {
       TextView t = new TextView(this);
@@ -92,6 +98,111 @@ public class MainActivity extends Activity {
         public void onClick(View v) { open(book, getPreferences(MODE_PRIVATE).getInt("lastSection", 0)); }
       });
     }
+  }
+
+  /** Import a public-domain Arabic book from Wikisource by its name. */
+  private void askName() {
+    final android.widget.EditText input = new android.widget.EditText(this);
+    input.setHint("اسم الكتاب");
+    new android.app.AlertDialog.Builder(this)
+        .setTitle("ضيف كتاب بالاسم")
+        .setView(input)
+        .setNegativeButton("إلغاء", null)
+        .setPositiveButton("دوّر", new android.content.DialogInterface.OnClickListener() {
+          public void onClick(android.content.DialogInterface d, int w) {
+            String q = input.getText().toString().trim();
+            if (q.length() > 0) searchName(q);
+          }
+        }).show();
+  }
+
+  private void searchName(final String q) {
+    Toast.makeText(this, "بدوّر…", Toast.LENGTH_SHORT).show();
+    pool.execute(new Runnable() {
+      public void run() {
+        final java.util.List<String> titles = new java.util.ArrayList<>();
+        try {
+          String u = "https://ar.wikisource.org/w/api.php?action=query&list=search&srsearch="
+              + java.net.URLEncoder.encode(q, "UTF-8") + "&srlimit=8&format=json";
+          org.json.JSONObject o = new org.json.JSONObject(new String(Http.get(u, 20000), "UTF-8"));
+          org.json.JSONArray arr = o.getJSONObject("query").getJSONArray("search");
+          for (int i = 0; i < arr.length(); i++) titles.add(arr.getJSONObject(i).getString("title"));
+        } catch (Exception ignored) { }
+        ui.post(new Runnable() {
+          public void run() {
+            if (titles.isEmpty()) {
+              Toast.makeText(MainActivity.this, "مش لاقي كتاب بالاسم ده", Toast.LENGTH_LONG).show();
+              return;
+            }
+            new android.app.AlertDialog.Builder(MainActivity.this)
+                .setTitle("اختار الكتاب")
+                .setItems(titles.toArray(new String[0]), new android.content.DialogInterface.OnClickListener() {
+                  public void onClick(android.content.DialogInterface d, int which) { importByName(titles.get(which)); }
+                }).show();
+          }
+        });
+      }
+    });
+  }
+
+  private void importByName(final String title) {
+    Toast.makeText(this, "بستخرج النص…", Toast.LENGTH_SHORT).show();
+    pool.execute(new Runnable() {
+      public void run() {
+        String text = null;
+        try {
+          StringBuilder all = new StringBuilder(extract(title));
+          String u = "https://ar.wikisource.org/w/api.php?action=query&list=allpages&apprefix="
+              + java.net.URLEncoder.encode(title + "/", "UTF-8") + "&aplimit=40&format=json";
+          org.json.JSONObject o = new org.json.JSONObject(new String(Http.get(u, 20000), "UTF-8"));
+          org.json.JSONArray pages = o.getJSONObject("query").getJSONArray("allpages");
+          for (int i = 0; i < pages.length(); i++) {
+            all.append('\n').append(extract(pages.getJSONObject(i).getString("title")));
+          }
+          String cleaned = TextClean.clean(all.toString());
+          if (cleaned.length() > 400 && !TextClean.looksBroken(cleaned)) text = cleaned;
+        } catch (Exception ignored) { }
+        final String body = text;
+        ui.post(new Runnable() {
+          public void run() {
+            if (body == null) {
+              Toast.makeText(MainActivity.this, "مش قادر أجيب الكتاب ده", Toast.LENGTH_LONG).show();
+              return;
+            }
+            Catalogue.Book book = new Catalogue.Book();
+            book.id = "imp" + System.currentTimeMillis();
+            book.title = title;
+            book.author = "ويكي مصدر";
+            book.intro = "";
+            java.util.List<String> parts = TextClean.sections(body, 1200);
+            for (int i = 0; i < parts.size(); i++) {
+              Catalogue.Section sec = new Catalogue.Section();
+              sec.index = i;
+              sec.text = parts.get(i);
+              sec.imageQuery = TextClean.photoQuery(sec.text);
+              sec.imageCredit = "Wikimedia Commons";
+              book.sections.add(sec);
+            }
+            java.util.List<Catalogue.Book> imported = Catalogue.loadImported(MainActivity.this);
+            imported.add(0, book);
+            Catalogue.saveImported(MainActivity.this, imported);
+            prefetch(book);
+            Toast.makeText(MainActivity.this, "جاهز: " + title, Toast.LENGTH_SHORT).show();
+            recreate();
+          }
+        });
+      }
+    });
+  }
+
+  private static String extract(String title) throws Exception {
+    String u = "https://ar.wikisource.org/w/api.php?action=query&prop=extracts&explaintext=1&format=json&redirects=1&titles="
+        + java.net.URLEncoder.encode(title, "UTF-8");
+    org.json.JSONObject o = new org.json.JSONObject(new String(Http.get(u, 20000), "UTF-8"));
+    org.json.JSONObject pages = o.getJSONObject("query").getJSONObject("pages");
+    java.util.Iterator<String> it = pages.keys();
+    if (!it.hasNext()) return "";
+    return pages.getJSONObject(it.next()).optString("extract", "");
   }
 
   @Override protected void onActivityResult(int req, int res, Intent data) {
