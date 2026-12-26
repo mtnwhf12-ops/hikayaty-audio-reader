@@ -186,6 +186,17 @@ public class PlayerActivity extends Activity implements PlaybackService.Listener
     preparing = true;
     meta.setText("بجهّز الصوت…");
     play.setText("بجهّز الصوت…");
+    // Whatever happens in the background, the screen never stays on "preparing":
+    // after a minute and a half the reader gets the retry line back.
+    ui.postDelayed(new Runnable() {
+      public void run() {
+        if (preparing) {
+          preparing = false;
+          meta.setText("مش قادر أجيب الصوت دلوقتي — دوس شغّل تاني");
+          play.setText("جرّب تاني");
+        }
+      }
+    }, 90000);
     pool.execute(new Runnable() {
       public void run() {
         Catalogue.Section s = book.sections.get(section);
@@ -193,7 +204,7 @@ public class PlayerActivity extends Activity implements PlaybackService.Listener
         File f = null;
         try {
           f = Tts.speakAny(PlayerActivity.this, s.text, voice, cache);
-        } catch (Exception e) { f = null; }
+        } catch (Throwable e) { f = null; }
         if (f == null) {
           ui.post(new Runnable() { public void run() {
             preparing = false;
