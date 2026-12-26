@@ -25,6 +25,7 @@ public class PlayerActivity extends Activity implements PlaybackService.Listener
   private int bookIndex;
   private boolean advanced;
   private boolean userSeeking;
+  private boolean preparing;
   private SeekBar seek;
   private TextView meta, credit;
   private Button play, speedBtn, voiceBtn;
@@ -42,6 +43,7 @@ public class PlayerActivity extends Activity implements PlaybackService.Listener
     if (books.isEmpty() || bi >= books.size()) { finish(); return; }
     book = books.get(bi);
     bookIndex = bi;
+    if (section < 0 || section >= book.sections.size()) section = 0;
     if (b != null) {
       section = b.getInt("section", section);
       voice = b.getString("voice", voice);
@@ -56,7 +58,7 @@ public class PlayerActivity extends Activity implements PlaybackService.Listener
     play.setOnClickListener(new View.OnClickListener() {
       public void onClick(View v) {
         PlaybackService svc = PlaybackService.get();
-        if (svc != null) svc.toggle(); else prepareAndPlay();
+        if (svc != null) svc.toggle(); else if (!preparing) prepareAndPlay();
       }
     });
     findViewById(R.id.back15).setOnClickListener(new View.OnClickListener() {
@@ -71,7 +73,7 @@ public class PlayerActivity extends Activity implements PlaybackService.Listener
       public void onClick(View v) {
         speedIndex = (speedIndex + 1) % SPEEDS.length;
         float s = SPEEDS[speedIndex];
-        speedBtn.setText("السرعة " + speedLabel(s));
+        speedBtn.setText("Ø§ÙØ³Ø±Ø¹Ø© " + speedLabel(s));
         PlaybackService svc = PlaybackService.get();
         if (svc != null) svc.setSpeed(s);
       }
@@ -79,7 +81,7 @@ public class PlayerActivity extends Activity implements PlaybackService.Listener
     voiceBtn.setOnClickListener(new View.OnClickListener() {
       public void onClick(View v) {
         voice = Tts.VOICE_MALE.equals(voice) ? Tts.VOICE_FEMALE : Tts.VOICE_MALE;
-        voiceBtn.setText(Tts.VOICE_MALE.equals(voice) ? "الصوت: رجل" : "الصوت: ست");
+        voiceBtn.setText(Tts.VOICE_MALE.equals(voice) ? "Ø§ÙØµÙØª: Ø±Ø¬Ù" : "Ø§ÙØµÙØª: Ø³Øª");
         prepareAndPlay();
       }
     });
@@ -101,7 +103,12 @@ public class PlayerActivity extends Activity implements PlaybackService.Listener
     PlaybackService svc = PlaybackService.get();
     if (svc != null) svc.setListener(this);
     showSection();
-    prepareAndPlay();
+    // A part that is already playing keeps playing: turning the phone must never
+    // send the reader back to the beginning of the part.
+    PlaybackService running = PlaybackService.get();
+    if (running == null || running.section() != section || (!running.isPlaying() && running.position() == 0)) {
+      prepareAndPlay();
+    }
     ticker.run();
   }
 
@@ -120,16 +127,16 @@ public class PlayerActivity extends Activity implements PlaybackService.Listener
   }
 
   private static String speedLabel(float s) {
-    if (s == 1f) return "١×";
-    if (s == 0.75f) return "٠٫٧٥×";
-    if (s == 1.25f) return "١٫٢٥×";
-    return "١٫٥×";
+    if (s == 1f) return "Ù¡Ã";
+    if (s == 0.75f) return "Ù Ù«Ù§Ù¥Ã";
+    if (s == 1.25f) return "Ù¡Ù«Ù¢Ù¥Ã";
+    return "Ù¡Ù«Ù¥Ã";
   }
 
   private void showSection() {
     getPreferences(MODE_PRIVATE).edit().putInt("lastBook", bookIndex).putInt("lastSection", section).apply();
     Catalogue.Section s = book.sections.get(section);
-    meta.setText("الجزء " + (section + 1) + " من " + book.sections.size());
+    meta.setText("Ø§ÙØ¬Ø²Ø¡ " + (section + 1) + " ÙÙ " + book.sections.size());
     credit.setText(s.imageCredit);
     loadArt(s.imageQuery);
   }
@@ -171,32 +178,34 @@ public class PlayerActivity extends Activity implements PlaybackService.Listener
     p.setTextSize(300);
     p.setTextAlign(android.graphics.Paint.Align.CENTER);
     String t = title == null ? "" : title.trim();
-    c.drawText(t.isEmpty() ? "ح" : t.substring(0, 1), 300, 400, p);
+    c.drawText(t.isEmpty() ? "Ø­" : t.substring(0, 1), 300, 400, p);
     return bm;
   }
 
   private void prepareAndPlay() {
+    preparing = true;
+    meta.setText("Ø¨Ø¬ÙÙØ² Ø§ÙØµÙØªâ¦");
+    play.setText("Ø¨Ø¬ÙÙØ² Ø§ÙØµÙØªâ¦");
     pool.execute(new Runnable() {
       public void run() {
         Catalogue.Section s = book.sections.get(section);
         File cache = new File(getFilesDir(), "audio");
         File f = null;
         try {
-          f = Tts.primary(PlayerActivity.this).speak(PlayerActivity.this, s.text, voice, cache);
-        } catch (Exception e) {
-          try { f = Tts.fallback().speak(PlayerActivity.this, s.text, voice, cache); }
-          catch (Exception e2) { f = null; }
-        }
+          f = Tts.speakAny(PlayerActivity.this, s.text, voice, cache);
+        } catch (Exception e) { f = null; }
         if (f == null) {
           ui.post(new Runnable() { public void run() {
-            meta.setText("مش قادر أجيب الصوت دلوقتي — دوس شغّل تاني");
-            play.setText("جرّب تاني");
+            preparing = false;
+            meta.setText("ÙØ´ ÙØ§Ø¯Ø± Ø£Ø¬ÙØ¨ Ø§ÙØµÙØª Ø¯ÙÙÙØªÙ â Ø¯ÙØ³ Ø´ØºÙÙ ØªØ§ÙÙ");
+            play.setText("Ø¬Ø±ÙØ¨ ØªØ§ÙÙ");
           } });
           return;
         }
         ui.post(new Runnable() { public void run() {
-          meta.setText("الجزء " + (section + 1) + " من " + book.sections.size());
-          play.setText("شغّل");
+          preparing = false;
+          meta.setText("Ø§ÙØ¬Ø²Ø¡ " + (section + 1) + " ÙÙ " + book.sections.size());
+          play.setText("Ø´ØºÙÙ");
         } });
         Intent i = new Intent(PlayerActivity.this, PlaybackService.class)
             .setAction(PlaybackService.ACTION_PLAY)
@@ -215,7 +224,7 @@ public class PlayerActivity extends Activity implements PlaybackService.Listener
         int d = s.duration();
         int pos = s.position();
         if (d > 0) { seek.setMax(d); seek.setProgress(pos); }
-        play.setText(s.isPlaying() ? "إيقاف مؤقت" : "شغّل");
+        play.setText(s.isPlaying() ? "Ø¥ÙÙØ§Ù ÙØ¤ÙØª" : "Ø´ØºÙÙ");
         // the end of a part carries on into the next one, the way an audiobook should
         if (s.isPlaying()) advanced = false;
         if (!advanced && d > 0 && !s.isPlaying() && pos >= d - 800 && section + 1 < book.sections.size()) {
@@ -229,7 +238,7 @@ public class PlayerActivity extends Activity implements PlaybackService.Listener
 
   @Override public void onState(int section, int positionMs, int durationMs, boolean playing) {
     if (durationMs > 0 && !userSeeking) { seek.setMax(durationMs); seek.setProgress(positionMs); }
-    play.setText(playing ? "إيقاف مؤقت" : "شغّل");
+    play.setText(playing ? "Ø¥ÙÙØ§Ù ÙØ¤ÙØª" : "Ø´ØºÙÙ");
   }
 
   @Override protected void onDestroy() { super.onDestroy(); pool.shutdown(); }
