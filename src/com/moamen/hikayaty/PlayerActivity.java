@@ -39,6 +39,11 @@ public class PlayerActivity extends Activity implements PlaybackService.Listener
     section = getIntent().getIntExtra("section", 0);
     if (books.isEmpty() || bi >= books.size()) { finish(); return; }
     book = books.get(bi);
+    if (b != null) {
+      section = b.getInt("section", section);
+      voice = b.getString("voice", voice);
+      speedIndex = b.getInt("speedIndex", speedIndex);
+    }
     art = findViewById(R.id.art);
     meta = findViewById(R.id.meta);
     credit = findViewById(R.id.credit);
@@ -95,6 +100,13 @@ public class PlayerActivity extends Activity implements PlaybackService.Listener
     showSection();
     prepareAndPlay();
     ticker.run();
+  }
+
+  @Override protected void onSaveInstanceState(Bundle out) {
+    super.onSaveInstanceState(out);
+    out.putInt("section", section);
+    out.putString("voice", voice);
+    out.putInt("speedIndex", speedIndex);
   }
 
   private void goSection(int n) {
