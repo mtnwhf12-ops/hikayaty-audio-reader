@@ -86,7 +86,14 @@ public class PlaybackService extends Service implements MediaPlayer.OnCompletion
   public void toggle() {
     if (player == null) return;
     if (player.isPlaying()) { player.pause(); }
-    else if (prepared) { player.start(); }
+    else if (prepared) {
+      // At the very end the button starts the part again instead of doing nothing.
+      try {
+        int d = player.getDuration();
+        if (d > 0 && player.getCurrentPosition() >= d - 700) player.seekTo(0);
+      } catch (Exception ignored) { }
+      player.start();
+    }
     getSystemService(NotificationManager.class).notify(1, buildNotification(player.isPlaying()));
     push();
   }
