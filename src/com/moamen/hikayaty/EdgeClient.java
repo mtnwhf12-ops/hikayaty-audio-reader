@@ -21,6 +21,7 @@ public class EdgeClient {
   public static byte[] synthesize(String text, String voice) throws Exception {
     SSLSocketFactory f = (SSLSocketFactory) SSLSocketFactory.getDefault();
     SSLSocket s = (SSLSocket) f.createSocket(HOST, 443);
+    s.setSoTimeout(15000);
     s.startHandshake();
     String key = java.util.Base64.getEncoder().encodeToString(UUID.randomUUID().toString().getBytes("UTF-8"));
     String req = "GET " + PATH + " HTTP/1.1\r\n"
