@@ -13,9 +13,9 @@
     <SeekBar android:id="@+id/seek" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp"/>
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
         android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="10dp">
-      <Button android:id="@+id/back15" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="15-"/>
+      <Button android:id="@+id/back15" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="‏-١٥"/>
       <Button android:id="@+id/play" android:layout_width="0dp" android:layout_weight="1.4" android:layout_height="wrap_content" android:text="شغّل"/>
-      <Button android:id="@+id/fwd15" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="15+"/>
+      <Button android:id="@+id/fwd15" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="‏+١٥"/>
     </LinearLayout>
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
         android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="8dp">
