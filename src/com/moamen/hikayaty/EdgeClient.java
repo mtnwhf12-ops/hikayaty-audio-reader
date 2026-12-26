@@ -29,11 +29,14 @@ public class EdgeClient {
         + "Connection: Upgrade\r\n"
         + "Sec-WebSocket-Key: " + key + "\r\n"
         + "Sec-WebSocket-Version: 13\r\n"
+        + "Sec-MS-GEC: " + secMsGec() + "\r\n"
+        + "Sec-MS-GEC-Version: 1-130.0.2849.68\r\n"
         + "User-Agent: " + Http.UA + "\r\n\r\n";
     OutputStream out = s.getOutputStream();
     out.write(req.getBytes("UTF-8")); out.flush();
     InputStream in = s.getInputStream();
-    readHeaders(in);
+    String status = readHeaders(in);
+    if (status != null && status.contains(" 403")) { s.close(); throw new Exception("edge 403"); }
 
     String ssml = "<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='ar-EG'>"
         + "<voice name='" + voice + "'><prosody rate='-5%'>" + escape(text) + "</prosody></voice></speak>";
@@ -70,6 +73,20 @@ public class EdgeClient {
     return audio.toByteArray();
   }
 
+  /**
+   * Microsoft's anti-abuse token: the clock in 100ns ticks since 1601, rounded
+   * down to a 5 minute window, hashed together with the trusted client token.
+   */
+  private static String secMsGec() throws Exception {
+    long ticks = (System.currentTimeMillis() / 1000L + 11644473600L) * 10000000L;
+    ticks -= ticks % 3000000000L;
+    String s = ticks + "6A5AA1D4EAFF4E9FB37E23D68491D6F4";
+    byte[] h = java.security.MessageDigest.getInstance("SHA-256").digest(s.getBytes("UTF-8"));
+    StringBuilder sb = new StringBuilder();
+    for (byte b : h) sb.append(String.format("%02X", b));
+    return sb.toString();
+  }
+
   private static void writeTextFrame(OutputStream out, String text) throws Exception {
     byte[] data = text.getBytes("UTF-8");
     ByteArrayOutputStream f = new ByteArrayOutputStream();
@@ -87,7 +104,7 @@ public class EdgeClient {
     out.write(f.toByteArray()); out.flush();
   }
 
-  private static void readHeaders(InputStream in) throws Exception {
+  private static String readHeaders(InputStream in) throws Exception {
     ByteArrayOutputStream bos = new ByteArrayOutputStream();
     int prev = -1, c;
     while ((c = in.read()) >= 0) {
@@ -95,6 +112,9 @@ public class EdgeClient {
       if (prev == '\n' && c == '\n') break;
       prev = c;
     }
+    String all = new String(bos.toByteArray(), "UTF-8");
+    int nl = all.indexOf("\r\n");
+    return nl > 0 ? all.substring(0, nl) : all;
   }
 
   private static boolean readFully(InputStream in, byte[] buf) throws Exception {

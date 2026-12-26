@@ -150,7 +150,17 @@ public class PlayerActivity extends Activity implements PlaybackService.Listener
           try { f = Tts.fallback().speak(PlayerActivity.this, s.text, voice, cache); }
           catch (Exception e2) { f = null; }
         }
-        if (f == null) return;
+        if (f == null) {
+          ui.post(new Runnable() { public void run() {
+            meta.setText("مش قادر أجيب الصوت دلوقتي — دوس شغّل تاني");
+            play.setText("جرّب تاني");
+          } });
+          return;
+        }
+        ui.post(new Runnable() { public void run() {
+          meta.setText("الجزء " + (section + 1) + " من " + book.sections.size());
+          play.setText("شغّل");
+        } });
         Intent i = new Intent(PlayerActivity.this, PlaybackService.class)
             .setAction(PlaybackService.ACTION_PLAY)
             .putExtra(PlaybackService.EXTRA_PATH, f.getAbsolutePath())
