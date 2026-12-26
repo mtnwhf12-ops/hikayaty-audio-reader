@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@color/paper">
+
+  <ScrollView android:id="@+id/scroller"
+      android:layout_width="match_parent" android:layout_height="match_parent"
+      android:fillViewport="true" android:clipToPadding="false"
+      android:paddingBottom="78dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:paddingStart="20dp" android:paddingEnd="20dp"
+        android:paddingTop="22dp" android:paddingBottom="28dp">
+
+      <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+          android:orientation="horizontal" android:gravity="center_vertical">
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:orientation="vertical">
+          <TextView android:id="@+id/brand" android:layout_width="wrap_content" android:layout_height="wrap_content"
+              android:text="حكاياتي" android:textSize="32sp" android:textColor="@color/ink"/>
+          <TextView android:id="@+id/tagline" android:layout_width="wrap_content" android:layout_height="wrap_content"
+              android:text="حكايات عربية مسموعة" android:textSize="14sp" android:textColor="@color/muted"
+              android:layout_marginTop="2dp"/>
+        </LinearLayout>
+        <ImageButton android:id="@+id/searchBtn" android:layout_width="46dp" android:layout_height="46dp"
+            android:src="@drawable/ic_search" android:background="@drawable/circle_soft"
+            android:tint="@color/ink" android:scaleType="centerInside"
+            android:contentDescription="دوّر على كتاب"/>
+      </LinearLayout>
+
+      <FrameLayout android:id="@+id/continueCard" android:layout_width="match_parent"
+          android:layout_height="224dp" android:layout_marginTop="20dp"
+          android:background="@drawable/card_hero" android:elevation="10dp"
+          android:clipToOutline="true">
+        <ImageView android:id="@+id/continueCover" android:layout_width="match_parent"
+            android:layout_height="match_parent" android:scaleType="centerCrop" android:background="@color/artbg"/>
+        <View android:layout_width="match_parent" android:layout_height="match_parent"
+            android:background="@drawable/scrim_bottom"/>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_gravity="bottom" android:orientation="vertical" android:padding="18dp">
+          <TextView android:id="@+id/continueTitle" android:layout_width="match_parent" android:layout_height="wrap_content"
+              android:textColor="#FFFFFF" android:textSize="27sp" android:maxLines="2" android:ellipsize="end"/>
+          <TextView android:id="@+id/continueAuthor" android:layout_width="match_parent" android:layout_height="wrap_content"
+              android:layout_marginTop="4dp" android:textSize="13sp" android:textColor="#E8E2D8"
+              android:maxLines="1" android:ellipsize="end"/>
+          <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+              android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="12dp">
+            <TextView android:layout_width="wrap_content" android:layout_height="40dp"
+                android:text="استمع الآن" android:textSize="14sp" android:textColor="@color/green_deep"
+                android:background="@drawable/pill_white" android:gravity="center"
+                android:paddingStart="22dp" android:paddingEnd="22dp"/>
+            <TextView android:id="@+id/continueSub" android:layout_width="wrap_content" android:layout_height="34dp"
+                android:layout_marginStart="10dp" android:gravity="center" android:textSize="13sp"
+                android:textColor="@color/ink" android:background="@drawable/pill_white"
+                android:paddingStart="14dp" android:paddingEnd="14dp"/>
+          </LinearLayout>
+        </LinearLayout>
+      </FrameLayout>
+
+      <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+          android:orientation="horizontal" android:gravity="center_vertical"
+          android:layout_marginTop="26dp" android:layout_marginBottom="14dp">
+        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:text="المكتبة" android:textSize="21sp" android:textColor="@color/ink"/>
+        <TextView android:id="@+id/allBooks" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="كل الكتب ›" android:textSize="13sp" android:textColor="@color/clay"
+            android:paddingStart="8dp" android:paddingEnd="4dp" android:paddingTop="4dp" android:paddingBottom="4dp"/>
+      </LinearLayout>
+
+      <LinearLayout android:id="@+id/books" android:layout_width="match_parent" android:layout_height="wrap_content"
+          android:orientation="vertical"/>
+
+      <Button android:id="@+id/addBook" android:layout_width="match_parent" android:layout_height="52dp"
+          android:layout_marginTop="14dp" android:text="ضيف كتاب PDF" android:textSize="15sp"
+          android:textColor="#FFFFFF" android:background="@drawable/pill_green"/>
+      <Button android:id="@+id/addByName" android:layout_width="match_parent" android:layout_height="52dp"
+          android:layout_marginTop="10dp" android:text="ضيف كتاب بالاسم" android:textSize="15sp"
+          android:textColor="@color/green" android:background="@drawable/pill_outline"/>
+    </LinearLayout>
+  </ScrollView>
+
+  <LinearLayout android:id="@+id/bottomBar" android:layout_width="match_parent" android:layout_height="76dp"
+      android:layout_gravity="bottom" android:orientation="horizontal" android:background="@color/paper"
+      android:elevation="12dp" android:paddingStart="8dp" android:paddingEnd="8dp" android:paddingTop="6dp" android:paddingBottom="6dp">
+    <LinearLayout android:id="@+id/navLibrary" android:layout_width="0dp" android:layout_height="match_parent"
+        android:layout_weight="1" android:orientation="vertical" android:gravity="center" android:background="@drawable/tab_pill">
+      <ImageView android:layout_width="23dp" android:layout_height="23dp" android:src="@drawable/ic_library" android:tint="@color/green"/>
+      <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="المكتبة"
+          android:textSize="11sp" android:textColor="@color/green" android:layout_marginTop="3dp"/>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/navListen" android:layout_width="0dp" android:layout_height="match_parent"
+        android:layout_weight="1" android:orientation="vertical" android:gravity="center">
+      <ImageView android:layout_width="23dp" android:layout_height="23dp" android:src="@drawable/ic_headphones" android:tint="@color/muted"/>
+      <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="استمع"
+          android:textSize="11sp" android:textColor="@color/muted" android:layout_marginTop="3dp"/>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/navAdd" android:layout_width="0dp" android:layout_height="match_parent"
+        android:layout_weight="1" android:orientation="vertical" android:gravity="center">
+      <ImageView android:layout_width="23dp" android:layout_height="23dp" android:src="@drawable/ic_plus" android:tint="@color/muted"/>
+      <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="ضيف"
+          android:textSize="11sp" android:textColor="@color/muted" android:layout_marginTop="3dp"/>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/navAbout" android:layout_width="0dp" android:layout_height="match_parent"
+        android:layout_weight="1" android:orientation="vertical" android:gravity="center">
+      <ImageView android:layout_width="23dp" android:layout_height="23dp" android:src="@drawable/ic_person" android:tint="@color/muted"/>
+      <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="حسابي"
+          android:textSize="11sp" android:textColor="@color/muted" android:layout_marginTop="3dp"/>
+    </LinearLayout>
+  </LinearLayout>
+</FrameLayout>
