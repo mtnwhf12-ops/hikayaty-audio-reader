@@ -49,12 +49,15 @@ public class Catalogue {
     saveImported(ctx, keep);
   }
 
-  public static void saveImported(Context ctx, List<Book> imported) {    try {
+  /** True only when the library really reached the disk, so the screen never says "ready" for a book that vanished. */
+  public static boolean saveImported(Context ctx, List<Book> imported) {
+    try {
       JSONArray arr = new JSONArray();
       for (Book b : imported) arr.put(toJson(b));
       java.io.FileOutputStream o = new java.io.FileOutputStream(new java.io.File(ctx.getFilesDir(), "library.json"));
       o.write(arr.toString().getBytes("UTF-8")); o.close();
-    } catch (Exception ignored) { }
+      return true;
+    } catch (Exception e) { return false; }
   }
 
   private static JSONObject toJson(Book b) throws Exception {
