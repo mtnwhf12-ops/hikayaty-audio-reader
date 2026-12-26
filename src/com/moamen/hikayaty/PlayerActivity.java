@@ -143,11 +143,32 @@ public class PlayerActivity extends Activity implements PlaybackService.Listener
           }
           if (Http.has(f)) {
             final Bitmap bm = BitmapFactory.decodeFile(f.getAbsolutePath());
-            if (bm != null) ui.post(new Runnable() { public void run() { art.setImageBitmap(bm); } });
+            if (bm != null) { ui.post(new Runnable() { public void run() { art.setImageBitmap(bm); } }); return; }
           }
-        } catch (Exception ignored) { }
+          final Bitmap fallback = placeholder(book.title, section);
+          ui.post(new Runnable() { public void run() { art.setImageBitmap(fallback); } });
+        } catch (Exception e) {
+          final Bitmap fallback = placeholder(book.title, section);
+          ui.post(new Runnable() { public void run() { art.setImageBitmap(fallback); } });
+        }
       }
     });
+  }
+
+  /** A section never opens blank: when no photograph arrives, the title's letter stands in. */
+  private Bitmap placeholder(String title, int seed) {
+    int[] colors = {0xFF0F5F4F, 0xFF7A4B2A, 0xFF2A4B7A, 0xFF6B2A4B, 0xFF4B6B2A};
+    int color = colors[Math.abs(seed) % colors.length];
+    Bitmap bm = Bitmap.createBitmap(600, 600, Bitmap.Config.ARGB_8888);
+    android.graphics.Canvas c = new android.graphics.Canvas(bm);
+    c.drawColor(color);
+    android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+    p.setColor(android.graphics.Color.WHITE);
+    p.setTextSize(300);
+    p.setTextAlign(android.graphics.Paint.Align.CENTER);
+    String t = title == null ? "" : title.trim();
+    c.drawText(t.isEmpty() ? "ح" : t.substring(0, 1), 300, 400, p);
+    return bm;
   }
 
   private void prepareAndPlay() {
