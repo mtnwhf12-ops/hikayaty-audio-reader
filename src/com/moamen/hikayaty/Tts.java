@@ -24,8 +24,18 @@ public abstract class Tts {
     Exception last = null;
     Tts[] engines = {new GeminiTts(ctx), new GoogleTts(), new EdgeTts()};
     for (Tts engine : engines) {
-      try { return engine.speak(ctx, text, voice, cacheDir); }
-      catch (Exception e) { last = e; }
+      try {
+        File f = engine.speak(ctx, text, voice, cacheDir);
+        // One line per clip that names the engine that actually produced the audio,
+        // so a run's log answers "which voice spoke" without guessing.
+        android.util.Log.i("hikayaty", "tts engine=" + engine.name() + " voice=" + voice
+            + " chars=" + text.length() + " bytes=" + f.length() + " file=" + f.getName());
+        return f;
+      } catch (Exception e) {
+        android.util.Log.w("hikayaty", "tts engine=" + engine.name() + " failed chars=" + text.length()
+            + " reason=" + e.getMessage());
+        last = e;
+      }
     }
     throw last == null ? new Exception("no voice") : last;
   }
