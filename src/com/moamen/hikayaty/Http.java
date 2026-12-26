@@ -8,6 +8,16 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 
 public class Http {
+  /** True when the phone has a network that can actually reach the internet. */
+  public static boolean online(android.content.Context ctx) {
+    try {
+      android.net.ConnectivityManager cm = (android.net.ConnectivityManager)
+          ctx.getSystemService(android.content.Context.CONNECTIVITY_SERVICE);
+      android.net.NetworkInfo n = cm.getActiveNetworkInfo();
+      return n != null && n.isConnected();
+    } catch (Throwable t) { return true; }
+  }
+
   public static final String UA = "HikayatyApp/1.0 (Arabic audiobook reader; +https://github.com/mtnwhf12-ops/hikayaty-audio-reader)";
 
   public static byte[] get(String url, int timeoutMs) throws Exception {
