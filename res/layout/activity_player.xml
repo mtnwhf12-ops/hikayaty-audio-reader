@@ -32,17 +32,18 @@
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
         android:orientation="horizontal" android:gravity="center" android:layout_marginTop="14dp">
       <Button android:id="@+id/back15" android:layout_width="56dp" android:layout_height="56dp"
-          android:text="−١٥" android:textSize="15sp" android:textColor="@color/ink"
+          android:text="‎−١٥" android:textSize="15sp" android:textColor="@color/ink"
           android:backgroundTint="@color/artbg" android:background="@drawable/pill"/>
       <ImageButton android:id="@+id/play" android:layout_width="84dp" android:layout_height="84dp"
-          android:layout_marginStart="22dp" android:layout_marginEnd="22dp"
+          android:layout_marginStart="14dp" android:layout_marginEnd="14dp"
           android:src="@drawable/ic_play" android:background="@drawable/circle_green"
           android:contentDescription="تشغيل" android:scaleType="centerInside"/>
       <Button android:id="@+id/fwd15" android:layout_width="56dp" android:layout_height="56dp"
-          android:text="+١٥" android:textSize="15sp" android:textColor="@color/ink"
+          android:text="‎+١٥" android:textSize="15sp" android:textColor="@color/ink"
           android:backgroundTint="@color/artbg" android:background="@drawable/pill"/>
-      <Button android:id="@+id/turn" android:layout_width="56dp" android:layout_height="56dp"
-          android:layout_marginStart="12dp" android:text="قلب" android:textSize="13sp"
+      <Button android:id="@+id/turn" android:layout_width="78dp" android:layout_height="56dp"
+          android:layout_marginStart="12dp" android:text="قلب الصفحة" android:textSize="11sp"
+          android:contentDescription="قلب الصفحة"
           android:textColor="@color/ink" android:background="@drawable/pill"/>
     </LinearLayout>
 
