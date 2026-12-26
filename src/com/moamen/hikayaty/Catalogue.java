@@ -1,0 +1,112 @@
+package com.moamen.hikayaty;
+
+import android.content.Context;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.List;
+
+public class Catalogue {
+  public static class Section {
+    public int index; public String text; public String imageQuery; public String imageCredit;
+  }
+  public static class Book {
+    public String id, title, author, intro; public List<Section> sections = new ArrayList<>();
+  }
+
+  /** Imported books live in the app's own storage, next to the bundled catalogue. */
+  public static List<Book> load(Context ctx) {
+    List<Book> out = loadImported(ctx);
+    out.addAll(loadBundled(ctx));
+    return out;
+  }
+
+  public static List<Book> loadImported(Context ctx) {
+    List<Book> out = new ArrayList<>();
+    java.io.File f = new java.io.File(ctx.getFilesDir(), "library.json");
+    if (!f.exists()) return out;
+    try {
+      java.io.FileInputStream in = new java.io.FileInputStream(f);
+      ByteArrayOutputStream bos = new ByteArrayOutputStream();
+      byte[] buf = new byte[8192]; int n;
+      while ((n = in.read(buf)) > 0) bos.write(buf, 0, n);
+      in.close();
+      JSONArray books = new JSONArray(new String(bos.toByteArray(), "UTF-8"));
+      for (int i = 0; i < books.length(); i++) out.add(fromJson(books.getJSONObject(i)));
+    } catch (Exception ignored) { }
+    return out;
+  }
+
+  public static void saveImported(Context ctx, List<Book> imported) {
+    try {
+      JSONArray arr = new JSONArray();
+      for (Book b : imported) arr.put(toJson(b));
+      java.io.FileOutputStream o = new java.io.FileOutputStream(new java.io.File(ctx.getFilesDir(), "library.json"));
+      o.write(arr.toString().getBytes("UTF-8")); o.close();
+    } catch (Exception ignored) { }
+  }
+
+  private static JSONObject toJson(Book b) throws Exception {
+    JSONObject o = new JSONObject();
+    o.put("id", b.id); o.put("title", b.title); o.put("author", b.author); o.put("intro", b.intro);
+    JSONArray secs = new JSONArray();
+    for (Section s : b.sections) {
+      secs.put(new JSONObject().put("text", s.text).put("imageQuery", s.imageQuery).put("imageCredit", s.imageCredit));
+    }
+    o.put("sections", secs);
+    return o;
+  }
+
+  private static Book fromJson(JSONObject o) throws Exception {
+    Book b = new Book();
+    b.id = o.getString("id"); b.title = o.getString("title");
+    b.author = o.optString("author", ""); b.intro = o.optString("intro", "");
+    JSONArray secs = o.getJSONArray("sections");
+    for (int j = 0; j < secs.length(); j++) {
+      JSONObject s = secs.getJSONObject(j);
+      Section sec = new Section();
+      sec.index = j; sec.text = s.getString("text");
+      sec.imageQuery = s.optString("imageQuery", b.title);
+      sec.imageCredit = s.optString("imageCredit", "");
+      b.sections.add(sec);
+    }
+    return b;
+  }
+
+  private static List<Book> loadBundled(Context ctx) {
+    List<Book> out = new ArrayList<>();
+    try {
+      InputStream in = ctx.getAssets().open("catalogue.json");
+      ByteArrayOutputStream bos = new ByteArrayOutputStream();
+      byte[] buf = new byte[8192]; int n;
+      while ((n = in.read(buf)) > 0) bos.write(buf, 0, n);
+      in.close();
+      JSONObject root = new JSONObject(new String(bos.toByteArray(), "UTF-8"));
+      JSONArray books = root.getJSONArray("books");
+      for (int i = 0; i < books.length(); i++) {
+        JSONObject b = books.getJSONObject(i);
+        Book book = new Book();
+        book.id = b.getString("id");
+        book.title = b.getString("title");
+        book.author = b.optString("author", "");
+        book.intro = b.optString("intro", "");
+        JSONArray secs = b.getJSONArray("sections");
+        for (int j = 0; j < secs.length(); j++) {
+          JSONObject s = secs.getJSONObject(j);
+          Section sec = new Section();
+          sec.index = j;
+          sec.text = s.getString("text");
+          sec.imageQuery = s.optString("imageQuery", book.title);
+          sec.imageCredit = s.optString("imageCredit", "");
+          book.sections.add(sec);
+        }
+        out.add(book);
+      }
+    } catch (Exception e) {
+      // a broken catalogue must not crash the app: the home screen shows an honest message
+    }
+    return out;
+  }
+}

@@ -1,0 +1,220 @@
+package com.moamen.hikayaty;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.net.Uri;
+import android.widget.Button;
+import android.widget.Toast;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import java.io.File;
+import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+public class MainActivity extends Activity {
+  private final ExecutorService pool = Executors.newFixedThreadPool(3);
+  private final Handler ui = new Handler(Looper.getMainLooper());
+  private List<Catalogue.Book> books;
+  private LinearLayout list;
+
+  private static final int PICK_PDF = 41;
+
+  @Override protected void onCreate(Bundle b) {
+    super.onCreate(b);
+    setContentView(R.layout.activity_home);
+    list = findViewById(R.id.books);
+    Button add = findViewById(R.id.addBook);
+    if (add != null) {
+      add.setOnClickListener(new View.OnClickListener() {
+        public void onClick(View v) {
+          Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+          i.addCategory(Intent.CATEGORY_OPENABLE);
+          i.setType("application/pdf");
+          startActivityForResult(i, PICK_PDF);
+        }
+      });
+    }
+    books = Catalogue.load(this);
+    if (books.isEmpty()) {
+      TextView t = new TextView(this);
+      t.setText("مش قادر أقرا الكتب دلوقتي");
+      list.addView(t);
+      return;
+    }
+    for (final Catalogue.Book book : books) {
+      View row = LayoutInflater.from(this).inflate(R.layout.item_book, list, false);
+      ((TextView) row.findViewById(R.id.title)).setText(book.title);
+      ((TextView) row.findViewById(R.id.sub)).setText(book.author + "  " + arabicNumber(book.sections.size()) + " أجزاء");
+      row.setOnClickListener(new View.OnClickListener() {
+        public void onClick(View v) { open(book, 0); }
+      });
+      list.addView(row);
+      final ImageView cover = (ImageView) row.findViewById(R.id.cover);
+      cover.setImageBitmap(placeholder(book.title, list.getChildCount()));
+      loadCover(book, cover);
+    }
+    View cont = findViewById(R.id.continueCard);
+    int lastBook = getPreferences(MODE_PRIVATE).getInt("lastBook", -1);
+    if (lastBook >= 0 && lastBook < books.size()) {
+      cont.setVisibility(View.VISIBLE);
+      final Catalogue.Book book = books.get(lastBook);
+      ((TextView) findViewById(R.id.continueTitle)).setText(book.title);
+      ((TextView) findViewById(R.id.continueSub)).setText("الجزء " + (getPreferences(MODE_PRIVATE).getInt("lastSection", 0) + 1));
+      cont.setOnClickListener(new View.OnClickListener() {
+        public void onClick(View v) { open(book, getPreferences(MODE_PRIVATE).getInt("lastSection", 0)); }
+      });
+    }
+  }
+
+  @Override protected void onActivityResult(int req, int res, Intent data) {
+    super.onActivityResult(req, res, data);
+    if (req != PICK_PDF || res != RESULT_OK || data == null || data.getData() == null) return;
+    final Uri uri = data.getData();
+    Toast.makeText(this, "بستخرج النص…", Toast.LENGTH_SHORT).show();
+    pool.execute(new Runnable() {
+      public void run() {
+        String name = "كتاب جديد";
+        try {
+          android.database.Cursor c = getContentResolver().query(uri, null, null, null, null);
+          if (c != null) {
+            int idx = c.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME);
+            if (idx >= 0 && c.moveToFirst()) name = c.getString(idx);
+            c.close();
+          }
+        } catch (Exception ignored) { }
+        PdfImport.Result r;
+        try {
+          java.io.InputStream in = getContentResolver().openInputStream(uri);
+          r = PdfImport.read(MainActivity.this, in, name.replace(".pdf", "").replace(".PDF", ""));
+          if (in != null) in.close();
+        } catch (Exception e) { r = null; }
+        if (r == null || r.sections.isEmpty()) {
+          ui.post(new Runnable() { public void run() { Toast.makeText(MainActivity.this, "مش قادر أقرا الملف ده", Toast.LENGTH_LONG).show(); } });
+          return;
+        }
+        final String bookTitle = r.title;
+        Catalogue.Book book = new Catalogue.Book();
+        book.id = "imp" + System.currentTimeMillis();
+        book.title = bookTitle;
+        book.author = "";
+        book.intro = "";
+        for (int i = 0; i < r.sections.size(); i++) {
+          Catalogue.Section sec = new Catalogue.Section();
+          sec.index = i;
+          sec.text = r.sections.get(i);
+          sec.imageQuery = TextClean.photoQuery(sec.text);
+          sec.imageCredit = "Wikimedia Commons";
+          book.sections.add(sec);
+        }
+        java.util.List<Catalogue.Book> imported = Catalogue.loadImported(MainActivity.this);
+        imported.add(0, book);
+        Catalogue.saveImported(MainActivity.this, imported);
+        // prepare the first sections before he ever presses play
+        prefetch(book);
+        ui.post(new Runnable() { public void run() {
+          Toast.makeText(MainActivity.this, "جاهز: " + bookTitle, Toast.LENGTH_SHORT).show();
+          recreate();
+        } });
+      }
+    });
+  }
+
+  /** First sections get their picture and their voice before playback starts. */
+  private void prefetch(final Catalogue.Book book) {
+    for (int i = 0; i < Math.min(3, book.sections.size()); i++) {
+      final Catalogue.Section s = book.sections.get(i);
+      pool.execute(new Runnable() {
+        public void run() {
+          File cache = new File(getFilesDir(), "images");
+          File f = Http.cacheFile(cache, "sec-" + s.imageQuery.hashCode() + ".jpg");
+          try {
+            if (!Http.has(f)) {
+              byte[] data = Commons.photoFor(s.imageQuery, 1200);
+              if (data != null) Http.write(f, data);
+            }
+          } catch (Exception ignored) { }
+        }
+      });
+    }
+    if (!book.sections.isEmpty()) {
+      final Catalogue.Section first = book.sections.get(0);
+      pool.execute(new Runnable() {
+        public void run() {
+          File cache = new File(getFilesDir(), "audio");
+          try {
+            Tts.primary(MainActivity.this).speak(MainActivity.this, first.text, Tts.VOICE_MALE, cache);
+          } catch (Exception e) {
+            try { Tts.fallback().speak(MainActivity.this, first.text, Tts.VOICE_MALE, cache); } catch (Exception ignored) { }
+          }
+        }
+      });
+    }
+  }
+
+  private void open(Catalogue.Book book, int section) {
+    int idx = books.indexOf(book);
+    getPreferences(MODE_PRIVATE).edit().putInt("lastBook", idx).putInt("lastSection", section).apply();
+    Intent i = new Intent(this, PlayerActivity.class);
+    i.putExtra("book", idx);
+    i.putExtra("section", section);
+    startActivity(i);
+  }
+
+  /** Arabic-Indic digits: the emulator font has no glyphs for the Latin ones. */
+  private String arabicNumber(int n) {
+    String digits = "٠١٢٣٤٥٦٧٨٩";
+    StringBuilder b = new StringBuilder();
+    for (char c : String.valueOf(n).toCharArray()) b.append(digits.charAt(c - '0'));
+    return b.toString();
+  }
+
+  /** Never a white box: a coloured card with the book's first letter shows at once. */
+  private Bitmap placeholder(String title, int seed) {
+    int[] colors = {0xFF0F5F4F, 0xFF7A4B2A, 0xFF2A4B7A, 0xFF6B2A4B, 0xFF4B6B2A};
+    int color = colors[Math.abs(seed) % colors.length];
+    Bitmap bm = Bitmap.createBitmap(300, 300, Bitmap.Config.ARGB_8888);
+    Canvas c = new Canvas(bm);
+    c.drawColor(color);
+    Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+    p.setColor(Color.WHITE);
+    p.setTextSize(150);
+    p.setTextAlign(Paint.Align.CENTER);
+    String letter = title.trim().isEmpty() ? "ح" : title.trim().substring(0, 1);
+    c.drawText(letter, 150, 200, p);
+    return bm;
+  }
+
+  /** A picture for every cover, from Commons, cached; the row stays honest while it loads. */
+  private void loadCover(final Catalogue.Book book, final ImageView view) {
+    pool.execute(new Runnable() {
+      public void run() {
+        File cache = new File(getFilesDir(), "images");
+        File f = Http.cacheFile(cache, "cover-" + book.id + ".jpg");
+        try {
+          if (!Http.has(f)) {
+            byte[] data = Commons.photoFor(book.sections.get(0).imageQuery, 1200);
+            if (data != null) Http.write(f, data);
+          }
+          if (Http.has(f)) {
+            final Bitmap bm = BitmapFactory.decodeFile(f.getAbsolutePath());
+            if (bm != null) ui.post(new Runnable() { public void run() { view.setImageBitmap(bm); } });
+          }
+        } catch (Exception ignored) { }
+      }
+    });
+  }
+
+  @Override protected void onDestroy() { super.onDestroy(); pool.shutdown(); }
+}
