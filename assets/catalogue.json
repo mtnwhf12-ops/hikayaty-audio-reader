@@ -1,0 +1,63 @@
+{
+ "books": [
+  {
+   "id": "hayy",
+   "title": "حي بن يقظان",
+   "author": "ابن طفيل",
+   "intro": "حكاية فلسفية عن إنسان ينشأ وحده في جزيرة",
+   "sections": [
+    {
+     "text": "حي بن يقظان. لابن طفيل. ذكر سلفنا الصالح، رضي الله عنهم، أن جزيرة من جزائر الهند التي تحت خط الاستواء، وهي الجزيرة التي يتولد بها الإنسان من غير أم ولا أب.",
+     "imageQuery": "island indian ocean",
+     "imageCredit": "Wikimedia Commons"
+    },
+    {
+     "text": "وبها شجر يثمر نساء، وهي التي ذكر المسعودي أنها جزيرة الوقواق، لأن تلك الجزيرة أعدل بقاع الأرض هواء.",
+     "imageQuery": "tropical island trees",
+     "imageCredit": "Wikimedia Commons"
+    },
+    {
+     "text": "فلما كان ما كان من أمر تلك الجزيرة، تولد بها إنسان من غير أم ولا أب، كما قال الله تعالى.",
+     "imageQuery": "lone tree desert",
+     "imageCredit": "Wikimedia Commons"
+    }
+   ]
+  },
+  {
+   "id": "kalila",
+   "title": "كليلة ودمنة",
+   "author": "عبد الله بن المقفع",
+   "intro": "حكايات الحيوان على ألسنتها",
+   "sections": [
+    {
+     "text": "كليلة ودمنة. قال الفيلسوف: إن العاقل لا يرى لنفسه تمام النعمة إلا بالعلم والعمل.",
+     "imageQuery": "arabic manuscript",
+     "imageCredit": "Wikimedia Commons"
+    },
+    {
+     "text": "وكان من أمر الأسد والثور ما كان، فالحكمة في الحيوان أعجب منها في الإنسان.",
+     "imageQuery": "lion savanna",
+     "imageCredit": "Wikimedia Commons"
+    }
+   ]
+  },
+  {
+   "id": "maqamat",
+   "title": "مقامات الحريري",
+   "author": "القاسم الحريري",
+   "intro": "مقامات بلسان السجع العربي",
+   "sections": [
+    {
+     "text": "مقامات الحريري. حدثنا الحريري قال: كنت في سفر فلقيت رجلا في هيئة الأعراب.",
+     "imageQuery": "arabic calligraphy",
+     "imageCredit": "Wikimedia Commons"
+    },
+    {
+     "text": "فأنشدني من سجع كلامه ما يعجز الفصحاء، فأخذت عنه ما أمكنني.",
+     "imageQuery": "old books library",
+     "imageCredit": "Wikimedia Commons"
+    }
+   ]
+  }
+ ]
+}
