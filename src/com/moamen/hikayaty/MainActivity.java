@@ -273,7 +273,12 @@ public class MainActivity extends Activity {
         }
         java.util.List<Catalogue.Book> imported = Catalogue.loadImported(MainActivity.this);
         imported.add(0, book);
-        Catalogue.saveImported(MainActivity.this, imported);
+        if (!Catalogue.saveImported(MainActivity.this, imported)) {
+          ui.post(new Runnable() { public void run() {
+            Toast.makeText(MainActivity.this, "مفيش مساحة كفاية على الموبايل — فضّي شوية وجرّب تاني", Toast.LENGTH_LONG).show();
+          } });
+          return;
+        }
         // prepare the first sections before he ever presses play
         prefetch(book);
         ui.post(new Runnable() { public void run() {
