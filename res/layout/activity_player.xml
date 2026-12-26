@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:background="@color/paper">
+  <ImageView android:id="@+id/art" android:layout_width="match_parent" android:layout_height="0dp"
+      android:layout_weight="1" android:scaleType="centerCrop" android:background="#E6E1D8"/>
+  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+      android:orientation="vertical" android:padding="20dp">
+    <TextView android:id="@+id/title" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:textSize="21sp" android:textStyle="bold" android:textColor="@color/ink"/>
+    <TextView android:id="@+id/meta" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:textSize="13sp" android:textColor="@color/muted" android:layout_marginTop="4dp"/>
+    <SeekBar android:id="@+id/seek" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp"/>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="10dp">
+      <Button android:id="@+id/back15" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="15-"/>
+      <Button android:id="@+id/play" android:layout_width="0dp" android:layout_weight="1.4" android:layout_height="wrap_content" android:text="شغّل"/>
+      <Button android:id="@+id/fwd15" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="15+"/>
+    </LinearLayout>
+    <TextView android:id="@+id/credit" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:textSize="11sp" android:textColor="@color/muted" android:layout_marginTop="10dp"/>
+  </LinearLayout>
+</LinearLayout>
