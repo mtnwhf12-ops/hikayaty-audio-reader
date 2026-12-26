@@ -24,5 +24,7 @@
         android:orientation="vertical" android:layout_marginTop="10dp"/>
     <Button android:id="@+id/addBook" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:layout_marginTop="18dp" android:text="ضيف كتاب PDF" android:backgroundTint="@color/green" android:textColor="#FFFFFF"/>
+    <Button android:id="@+id/addByName" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="8dp" android:text="ضيف كتاب بالاسم" android:backgroundTint="@color/green" android:textColor="#FFFFFF"/>
   </LinearLayout>
 </ScrollView>
