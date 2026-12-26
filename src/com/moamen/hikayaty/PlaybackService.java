@@ -135,7 +135,7 @@ public class PlaybackService extends Service implements MediaPlayer.OnCompletion
     return new Notification.Builder(this, CHANNEL)
         .setContentTitle(title)
         .setContentText("الجزء " + (section + 1))
-        .setSmallIcon(R.drawable.icon)
+        .setSmallIcon(R.drawable.ic_notif)
         .setContentIntent(pi)
         .addAction(new Notification.Action.Builder(null, playing ? "إيقاف مؤقت" : "شغّل", pt).build())
         .setOngoing(playing)
